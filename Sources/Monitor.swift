@@ -517,7 +517,9 @@ final class Sampler {
     private func runSmartIfDue() {
         guard !smartRunning, Date().timeIntervalSince(lastSmartRun) > 600 else { return }
         lastSmartRun = Date()
-        let candidates = ["/opt/homebrew/bin/smartctl", "/usr/local/bin/smartctl"]
+        // The DMG build ships smartctl inside the app; a Homebrew copy is used for source builds.
+        let bundled = Bundle.main.url(forAuxiliaryExecutable: "smartctl")?.path
+        let candidates = [bundled, "/opt/homebrew/bin/smartctl", "/usr/local/bin/smartctl"].compactMap { $0 }
         guard let path = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
             snap.ssd = SSDHealth(note: "For SSD health, run: brew install smartmontools")
             return

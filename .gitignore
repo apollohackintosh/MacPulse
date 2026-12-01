@@ -3,3 +3,7 @@ build.log
 CLAUDE.md
 .claude/
 .DS_Store
+dist/
+bin/
+obj/
+*.user

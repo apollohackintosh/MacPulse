@@ -3,6 +3,7 @@
 
 import AppKit
 import Combine
+import ServiceManagement
 import SwiftUI
 
 /// Borderless panel that the user can drag anywhere on the desktop.
@@ -49,8 +50,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var showItem: NSMenuItem!
     private var floatItem: NSMenuItem!
     private var blendItem: NSMenuItem!
+    private var loginItem: NSMenuItem!
+    private let loginConfiguredKey = "loginItemConfigured"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // One copy at a time (e.g. opened from Applications while the login item already started it).
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.aimindslab.macpulse"
+        if NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .contains(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
+            NSApp.terminate(nil)
+            return
+        }
+        registerLoginItemOnFirstRun()
         buildPanel()
         buildStatusItem()
 
@@ -161,6 +172,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         activity.target = self
         menu.addItem(activity)
 
+        loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLoginItem), keyEquivalent: "")
+        loginItem.target = self
+        menu.addItem(loginItem)
+
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit MacPulse", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
@@ -174,6 +189,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showItem.state = panel.isVisible ? .on : .off
         floatItem.state = UserDefaults.standard.bool(forKey: floatKey) ? .on : .off
         blendItem.state = UserDefaults.standard.bool(forKey: blendKey) ? .on : .off
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+
+    // MARK: Open at login
+
+    /// The first time the app runs from an Applications folder it adds itself as a login item,
+    /// so a drag-and-drop install needs no further steps. After that the menu item is the user's choice.
+    private func registerLoginItemOnFirstRun() {
+        guard !UserDefaults.standard.bool(forKey: loginConfiguredKey) else { return }
+        let path = Bundle.main.bundlePath
+        let inApplications = path.hasPrefix("/Applications/")
+            || path.hasPrefix(NSHomeDirectory() + "/Applications/")
+        guard inApplications else { return }   // not from the DMG or a download folder
+        do {
+            try SMAppService.mainApp.register()
+            UserDefaults.standard.set(true, forKey: loginConfiguredKey)
+        } catch {
+            NSLog("MacPulse: couldn't add login item: \(error.localizedDescription)")
+        }
+    }
+
+    @objc private func toggleLoginItem() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled {
+                try service.unregister()
+            } else {
+                try service.register()
+            }
+            UserDefaults.standard.set(true, forKey: loginConfiguredKey)
+        } catch {
+            NSLog("MacPulse: login item change failed: \(error.localizedDescription)")
+        }
+        refreshMenuState()
     }
 
     private func update(with s: Snapshot) {
