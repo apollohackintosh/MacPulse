@@ -28,7 +28,7 @@ jobs:
     needs: version
     runs-on: macos-latest   # Apple Silicon
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install smartmontools (bundled into the app)
         run: brew install smartmontools
       - name: Build MacPulse.dmg
@@ -41,7 +41,7 @@ jobs:
           kill -0 $pid && echo "MacPulse running" && kill $pid
           /tmp/mp/MacPulse.app/Contents/MacOS/smartctl --version | head -n 1
           hdiutil detach /tmp/mp -quiet
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos
           path: dist/MacPulse.dmg
@@ -51,8 +51,8 @@ jobs:
     needs: version
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
       - name: Build WinPulse.msi
@@ -72,12 +72,12 @@ jobs:
           $p = Start-Process msiexec -ArgumentList '/x', "$PWD\dist\WinPulse.msi", '/qn' -Wait -PassThru
           if ($p.ExitCode -or (Test-Path $exe)) { throw "uninstall failed" }
           Remove-Item dist\install.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: dist/WinPulse.msi
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-preview
           path: dist/winpulse-ci.png
@@ -86,8 +86,8 @@ jobs:
     needs: version
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
       - name: Install packaging tools
@@ -107,14 +107,14 @@ jobs:
         run: |
           docker run --rm -v "$PWD/dist:/dist" fedora:41 bash -c \
             "dnf install -y -q /dist/linpulse.x86_64.rpm && test -x /opt/linpulse/linpulse && /opt/linpulse/linpulse --snapshot /tmp/x.png Clear && rpm -e linpulse && echo rpm OK"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: |
             dist/linpulse_amd64.deb
             dist/linpulse.x86_64.rpm
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-preview
           path: dist/linpulse-ci.png
@@ -126,8 +126,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: "{macos,windows,linux}"
