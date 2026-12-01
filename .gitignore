@@ -1,0 +1,5 @@
+build/
+build.log
+CLAUDE.md
+.claude/
+.DS_Store
