@@ -2,6 +2,11 @@
 
 The Linux version of MacPulse: the same dashboard (header, CPU / GPU / Memory / Disk rings, cards with bars and history graphs) as a see-through widget on your desktop that starts at login.
 
+<p align="center">
+  <img src="../docs/screenshot-linux.png" width="560" alt="LinPulse with sample data in the Dark Panel look">
+  <br><sub>Sample data, Dark Panel look</sub>
+</p>
+
 ## Install
 
 Download the [.deb](https://github.com/apollohackintosh/MacPulse/releases/latest/download/linpulse_amd64.deb) (Ubuntu, Debian, Mint, Pop!_OS) or the [.rpm](https://github.com/apollohackintosh/MacPulse/releases/latest/download/linpulse.x86_64.rpm) (Fedora, openSUSE, RHEL), double-click it and choose Install. The package includes the .NET runtime, Skia and HarfBuzz, so nothing else is downloaded. It starts LinPulse for you straight away and every time you log in.

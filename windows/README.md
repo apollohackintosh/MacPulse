@@ -2,6 +2,10 @@
 
 The Windows version of MacPulse: a live system dashboard that sits on the desktop behind your windows and starts at sign-in. Same layout as the Mac app: header, CPU / GPU / Memory / Disk rings, and cards with bars and history graphs.
 
+<p align="center">
+  <img src="../docs/screenshot-windows.png" width="560" alt="WinPulse on a Dell XPS 15 9520 in the Dark Panel look">
+</p>
+
 **Shows:**
 - **CPU** – total and per-thread load (P-cores blue, E-cores teal), history graph, clock speed, processes and threads, run queue
 - **GPU** – every adapter (iGPU, dGPU, and an eGPU as soon as it's plugged in) with load, busiest engine and memory, history graph
@@ -33,7 +37,7 @@ Right-click the tray icon (a small ring showing CPU %):
 
 Settings live in `%APPDATA%\WinPulse\settings.json` and apply as soon as the file is saved. It refreshes every 1.5 s on mains power and every 3 s on battery, and pauses while the PC is locked.
 
-`WinPulse.exe --snapshot out.png [Clear|Blend|Panel]` renders one frame to a PNG (plus timings in `out.txt`) and exits, which is handy for checking layout changes.
+`WinPulse.exe --snapshot out.png [Clear|Blend|Panel] [--redact]` renders one frame to a PNG (plus timings in `out.txt`) and exits, which is handy for checking layout changes. It runs alongside a normal copy, and `--redact` swaps the Wi-Fi name and IP address for placeholders so the image is safe to share.
 
 ## Development
 

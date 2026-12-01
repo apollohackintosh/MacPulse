@@ -85,7 +85,15 @@ sealed class PulseWindow : Form
 
     float ScaleK => (float)(Native.GetDpiForSystem() / 96.0 * Math.Clamp(_cfg.Scale, 0.5, 3));
 
-    public void Render(Snapshot s) { _last = s; Redraw(); }
+    public void Render(Snapshot s)
+    {
+        if (App.Redact)
+        {
+            if (s.NetSsid.Length > 0) s.NetSsid = "Home Wi-Fi";
+            if (s.NetAddress != "—") s.NetAddress = "192.168.1.20";
+        }
+        _last = s; Redraw();
+    }
 
     public void MoveTopRight() { _cfg.X = null; _cfg.Y = null; SettingsStore.Save(_cfg); Redraw(); }
 
@@ -178,24 +186,30 @@ static class App
     [STAThread]
     static void Main(string[] args)
     {
-        using var mutex = new Mutex(true, @"Local\WinPulse.SingleInstance", out bool created);
+        // Test mode: --snapshot <png> [Clear|Blend|Panel] [--redact] renders one frame to a PNG and exits.
+        // It can run next to a normal copy. --redact swaps the Wi-Fi name and IP address for placeholders,
+        // for screenshots that will be shared.
+        int snapIdx = Array.IndexOf(args, "--snapshot");
+        bool snapshot = snapIdx >= 0 && snapIdx + 1 < args.Length;
+        Redact = args.Contains("--redact");
+
+        using var mutex = new Mutex(true, snapshot ? @"Local\WinPulse.Snapshot" : @"Local\WinPulse.SingleInstance", out bool created);
         if (!created) return;
 
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         _cfg = SettingsStore.Load();
 
-        // Test mode: --snapshot <png> [style] renders one frame to a PNG and exits.
-        int snapIdx = Array.IndexOf(args, "--snapshot");
-        if (snapIdx >= 0 && snapIdx + 1 < args.Length)
+        if (snapshot)
         {
-            if (snapIdx + 2 < args.Length) _cfg.Style = args[snapIdx + 2];
+            string? style = args.Skip(snapIdx + 2).FirstOrDefault(a => !a.StartsWith("--"));
+            if (style != null) _cfg.Style = style;
             _cfg.Hidden = false; _cfg.AlwaysOnTop = false;
         }
 
         var win = new PulseWindow(_cfg);
         win.Show();
-        if (_cfg.Hidden && snapIdx < 0) { win.Hide(); _paused = true; }
+        if (_cfg.Hidden && !snapshot) { win.Hide(); _paused = true; }
 
         var monitor = new Monitor(() => _cfg);
         bool onBattery = false;
@@ -231,7 +245,7 @@ static class App
         var fsw = new FileSystemWatcher(SettingsStore.Dir, "settings.json") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size, EnableRaisingEvents = true };
         fsw.Changed += (_, _) => win.BeginInvoke(() => { debounce.Stop(); debounce.Start(); });
 
-        if (snapIdx >= 0 && snapIdx + 1 < args.Length)
+        if (snapshot)
         {
             string path = args[snapIdx + 1];
             var t = new System.Windows.Forms.Timer { Interval = 6500 };
@@ -254,6 +268,7 @@ static class App
     }
 
     public static double LastSampleMs, LastRenderMs;
+    public static bool Redact;
 
     // ------------------------------------------------------------ tray (the Windows equivalent of the menu bar item)
     static NotifyIcon _tray = null!;
