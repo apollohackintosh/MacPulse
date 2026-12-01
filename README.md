@@ -2,6 +2,10 @@
 
 A live system dashboard that sits on your Mac's desktop like a widget and starts automatically at login.
 
+<p align="center">
+  <img src="docs/screenshot.png" width="638" alt="MacPulse dashboard showing CPU, GPU, memory and disk gauges, temperatures and fans, storage with SSD health, network and battery">
+</p>
+
 **Shows (refreshed every second):**
 - **CPU** – total and per-core load (P + E cores), history graph, load average
 - **GPU** – load, memory in use, history graph
