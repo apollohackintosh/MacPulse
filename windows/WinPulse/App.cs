@@ -347,7 +347,7 @@ static class App
         quit.Click += (_, _) => Application.Exit();
 
         menu.Items.AddRange(new ToolStripItem[] { show, top, style, size, unlock, reset, new ToolStripSeparator(), taskmgr, startup, settings, new ToolStripSeparator(), quit });
-        var ni = new NotifyIcon { Icon = SystemIcons.Application, Text = "WinPulse", ContextMenuStrip = menu, Visible = true };
+        var ni = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? SystemIcons.Application, Text = "WinPulse", ContextMenuStrip = menu, Visible = true };
         ni.DoubleClick += (_, _) => show.PerformClick();
         return ni;
     }

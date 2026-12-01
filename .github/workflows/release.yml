@@ -1,0 +1,142 @@
+# Builds the macOS DMG, Windows MSI and Linux .deb/.rpm on every pull request and push to main.
+# Pushing a tag like v1.2.0 also publishes them as a GitHub Release (the README's Downloads links point there).
+name: Build installers
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/v}"; else v="1.0.${GITHUB_RUN_NUMBER}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Building version $v"
+
+  macos:
+    needs: version
+    runs-on: macos-14   # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install smartmontools (bundled into the app)
+        run: brew install smartmontools
+      - name: Build MacPulse.dmg
+        run: bash packaging/mac/build-dmg.sh "${{ needs.version.outputs.version }}"
+      - name: Smoke test (app starts and keeps running)
+        run: |
+          hdiutil attach dist/MacPulse.dmg -mountpoint /tmp/mp -nobrowse -quiet
+          /tmp/mp/MacPulse.app/Contents/MacOS/MacPulse & pid=$!
+          sleep 12
+          kill -0 $pid && echo "MacPulse running" && kill $pid
+          /tmp/mp/MacPulse.app/Contents/MacOS/smartctl --version | head -n 1
+          hdiutil detach /tmp/mp -quiet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/MacPulse.dmg
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build WinPulse.msi
+        shell: pwsh
+        run: ./packaging/windows/build-msi.ps1 -Version "${{ needs.version.outputs.version }}"
+      - name: Smoke test (install, run, render, uninstall)
+        shell: pwsh
+        run: |
+          $p = Start-Process msiexec -ArgumentList '/i', "$PWD\dist\WinPulse.msi", '/qn', '/l*v', "$PWD\dist\install.log" -Wait -PassThru
+          if ($p.ExitCode) { Get-Content dist\install.log -Tail 40; throw "install failed: $($p.ExitCode)" }
+          $exe = "$env:LOCALAPPDATA\Programs\WinPulse\WinPulse.exe"
+          if (-not (Test-Path $exe)) { throw "not installed" }
+          Start-Sleep 6
+          if (-not (Get-Process WinPulse -ErrorAction SilentlyContinue)) { throw "WinPulse didn't start after install" }
+          Stop-Process -Name WinPulse -Force
+          Start-Process $exe -ArgumentList '--snapshot', "$PWD\dist\winpulse-ci.png", 'Panel' -Wait
+          $p = Start-Process msiexec -ArgumentList '/x', "$PWD\dist\WinPulse.msi", '/qn' -Wait -PassThru
+          if ($p.ExitCode -or (Test-Path $exe)) { throw "uninstall failed" }
+          Remove-Item dist\install.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/WinPulse.msi
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-preview
+          path: dist/winpulse-ci.png
+
+  linux:
+    needs: version
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Install packaging tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q rpm xvfb
+      - name: Build linpulse .deb and .rpm
+        run: bash packaging/linux/build-packages.sh "${{ needs.version.outputs.version }}"
+      - name: Smoke test (install the .deb, run under a virtual display, render)
+        run: |
+          sudo apt-get install -y -q ./dist/linpulse_amd64.deb
+          test -x /opt/linpulse/linpulse && test -f /etc/xdg/autostart/linpulse.desktop
+          linpulse --snapshot dist/linpulse-ci.png Panel
+          set +e; xvfb-run -a timeout 15 linpulse; code=$?; set -e
+          if [ "$code" != "124" ]; then echo "LinPulse exited early ($code)"; exit 1; fi
+          echo "LinPulse kept running under X11"
+          sudo apt-get remove -y -q linpulse && test ! -e /opt/linpulse/linpulse
+      - name: Check the .rpm in Fedora
+        run: |
+          docker run --rm -v "$PWD/dist:/dist" fedora:41 bash -c \
+            "dnf install -y -q /dist/linpulse.x86_64.rpm && test -x /opt/linpulse/linpulse && /opt/linpulse/linpulse --snapshot /tmp/x.png Clear && rpm -e linpulse && echo rpm OK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/linpulse_amd64.deb
+            dist/linpulse.x86_64.rpm
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-preview
+          path: dist/linpulse-ci.png
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, macos, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: "{macos,windows,linux}"
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l dist
+          sed "s/{{VERSION}}/${{ needs.version.outputs.version }}/g" packaging/release-notes.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "Pulse ${{ needs.version.outputs.version }}" --notes-file notes.md \
+            dist/MacPulse.dmg dist/WinPulse.msi dist/linpulse_amd64.deb dist/linpulse.x86_64.rpm

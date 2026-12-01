@@ -1,0 +1,64 @@
+<!--
+  WinPulse installer (WiX v5). Per-user: no admin prompt, installs to %LOCALAPPDATA%\Programs\WinPulse,
+  adds a Start menu entry, starts with Windows and launches as soon as the install finishes.
+  The .NET runtime is inside WinPulse.exe (self-contained publish), so nothing else is needed.
+  Build: packaging/windows/build-msi.ps1
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="WinPulse" Manufacturer="AI Minds Lab" Version="$(Version)"
+           UpgradeCode="7d2b6a2e-4c1f-4b8e-9a51-0f3c2d6e8b14" Scope="perUser" Compressed="yes" Language="1033">
+    <SummaryInformation Description="WinPulse – live system dashboard for your desktop" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of WinPulse is already installed." Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="PulseIcon" SourceFile="$(IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="PulseIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/apollohackintosh/MacPulse" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/apollohackintosh/MacPulse/issues" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="WinPulse" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="Product">
+      <Component Id="App" Directory="INSTALLFOLDER" Guid="3a9f0e3c-6f43-4d2c-9a6c-3a2f8b1d7e01">
+        <File Id="WinPulseExe" Source="$(PublishDir)\WinPulse.exe" KeyPath="no" />
+        <RegistryValue Root="HKCU" Key="Software\AI Minds Lab\WinPulse" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
+      </Component>
+
+      <Component Id="StartWithWindows" Directory="INSTALLFOLDER" Guid="3a9f0e3c-6f43-4d2c-9a6c-3a2f8b1d7e02">
+        <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="WinPulse"
+                       Type="string" Value="&quot;[INSTALLFOLDER]WinPulse.exe&quot;" KeyPath="yes" />
+      </Component>
+
+      <Component Id="StartMenu" Directory="ProgramMenuFolder" Guid="3a9f0e3c-6f43-4d2c-9a6c-3a2f8b1d7e03">
+        <Shortcut Id="WinPulseShortcut" Name="WinPulse" Description="Live system dashboard on your desktop"
+                  Target="[INSTALLFOLDER]WinPulse.exe" WorkingDirectory="INSTALLFOLDER" Icon="PulseIcon" />
+        <RegistryValue Root="HKCU" Key="Software\AI Minds Lab\WinPulse" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="WinPulse" Level="1">
+      <ComponentGroupRef Id="Product" />
+    </Feature>
+
+    <!-- Close a running copy before files are replaced or removed (no console window flashes). -->
+    <SetProperty Id="WixQuietExecCmdLine" Value="&quot;[System64Folder]taskkill.exe&quot; /F /IM WinPulse.exe" Before="CloseWinPulse" Sequence="execute" />
+    <CustomAction Id="CloseWinPulse" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="immediate" Return="ignore" />
+
+    <!-- Start it straight away after install / upgrade. -->
+    <CustomAction Id="LaunchWinPulse" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]WinPulse.exe&quot;" Execute="immediate" Return="asyncNoWait" />
+
+    <InstallExecuteSequence>
+      <Custom Action="CloseWinPulse" Before="InstallValidate" />
+      <Custom Action="LaunchWinPulse" After="InstallFinalize" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

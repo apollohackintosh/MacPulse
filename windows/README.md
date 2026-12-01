@@ -15,15 +15,11 @@ Everything is read without admin rights. GPU stats come from Windows' own counte
 
 ## Install
 
-Needs the .NET 8 SDK.
+Download [WinPulse.msi](https://github.com/apollohackintosh/MacPulse/releases/latest/download/WinPulse.msi) and double-click it. It installs for your account (no admin prompt) to `%LOCALAPPDATA%\Programs\WinPulse`, adds a Start menu entry, starts with Windows and opens straight away. The .NET runtime is built in, so nothing else is needed. Uninstall it from Settings > Apps.
 
-```powershell
-cd windows\WinPulse
-dotnet publish -c Release -o "$env:LOCALAPPDATA\Programs\WinPulse" -p:PublishSingleFile=true --self-contained false -r win-x64
-& "$env:LOCALAPPDATA\Programs\WinPulse\WinPulse.exe"
-```
+The MSI isn't code-signed yet, so the first time SmartScreen may say "Windows protected your PC": click **More info** > **Run anyway**.
 
-Then tick **Start with Windows** in its tray menu.
+To build the installer yourself (needs the .NET 8 SDK): `pwsh packaging/windows/build-msi.ps1 -Version 1.0.0` writes `dist/WinPulse.msi`.
 
 ## Use
 

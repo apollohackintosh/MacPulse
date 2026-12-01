@@ -12,13 +12,30 @@ A live system dashboard that sits on your Mac's desktop like a widget and starts
 - **Memory** – used, wired, compressed, swap, memory pressure
 - **Temperatures** – CPU (average and max), GPU, SSD, battery, hottest sensor, fan speeds
 - **Storage** – every mounted drive (free / total), live read and write speed
-- **SSD health** – wear left, TB written / read, power-on hours (needs `brew install smartmontools`)
+- **SSD health** – wear left, TB written / read, power-on hours (built into the DMG; from source it needs `brew install smartmontools`)
 - **Network** – live download / upload, active connection and IP address, data used since start
 - **Battery** – charge, health, cycle count, time remaining
 
 A small readout of CPU load and temperature also appears in the menu bar.
 
-## Install
+## Downloads
+
+MacPulse also comes in Windows (**WinPulse**) and Linux (**LinPulse**) versions with the same dashboard. Every installer includes everything the app needs, and each version starts by itself when you log in.
+
+| Platform | Download | How to install |
+|---|---|---|
+| **macOS** 14+ (Apple Silicon) | [MacPulse.dmg](https://github.com/apollohackintosh/MacPulse/releases/latest/download/MacPulse.dmg) | Open it, drag MacPulse onto Applications, open it from Applications |
+| **Windows** 10 / 11 (64-bit) | [WinPulse.msi](https://github.com/apollohackintosh/MacPulse/releases/latest/download/WinPulse.msi) | Double-click. Installs for your account (no admin) and starts straight away |
+| **Linux**: Ubuntu, Debian, Mint, Pop!_OS | [linpulse_amd64.deb](https://github.com/apollohackintosh/MacPulse/releases/latest/download/linpulse_amd64.deb) | Double-click and choose Install in your software centre |
+| **Linux**: Fedora, openSUSE, RHEL | [linpulse.x86_64.rpm](https://github.com/apollohackintosh/MacPulse/releases/latest/download/linpulse.x86_64.rpm) | Double-click and choose Install in your software centre |
+
+All versions are on the [Releases page](https://github.com/apollohackintosh/MacPulse/releases).
+
+**First open:** these builds aren't code-signed yet. On macOS, if it says it can't check MacPulse, go to System Settings > Privacy & Security and click **Open Anyway** (once). On Windows, if SmartScreen appears, click **More info** > **Run anyway** (once).
+
+What's different on [Windows](windows/README.md) and [Linux](linux/README.md) is described in their own readmes.
+
+## Install from source (macOS)
 
 ```bash
 git clone https://github.com/apollohackintosh/MacPulse.git
@@ -26,14 +43,14 @@ cd MacPulse
 ./install.sh
 ```
 
-This builds the app with Xcode's Swift compiler (it needs Xcode or the command line tools; the script calls them through `xcrun`, so another Swift toolchain on your PATH won't get in the way), copies it to `~/Applications/MacPulse.app`, and adds a login item so it opens every time you start the Mac. The build output is saved to `build.log`.
+This builds the app with Xcode's Swift compiler (it needs Xcode or the command line tools; the script calls them through `xcrun`, so another Swift toolchain on your PATH won't get in the way), copies it to `~/Applications/MacPulse.app` and opens it. The build output is saved to `build.log`.
 
-macOS may show a "Background item added" notice. That's the start-at-login entry.
+The first time it runs from an Applications folder, MacPulse adds itself as a login item so it opens every time you start the Mac (turn this off with **Open at Login** in its menu). macOS may show a "Background item added" notice. That's the start-at-login entry.
 
 ## Use
 
 - **Move it:** drag the dashboard anywhere. It remembers where you put it.
-- **Menu bar gauge icon:** show or hide the dashboard, keep it above other windows (it sits on the desktop behind your windows by default), blend it with the desktop (a see-through tinted look with no frosted panel), move it back to the top right, open Activity Monitor, or quit.
+- **Menu bar gauge icon:** show or hide the dashboard, keep it above other windows (it sits on the desktop behind your windows by default), blend it with the desktop (a see-through tinted look with no frosted panel), move it back to the top right, open Activity Monitor, turn Open at Login on or off, or quit.
 - Quitting from the menu keeps it closed until you next log in.
 
 ## Remove

@@ -175,9 +175,10 @@ sealed class Dashboard : IDisposable
     float Card(float x, float y, float w, string title, string trailing, Func<float, float, float, float> body)
     {
         const float p = 10;
+        bool outer = _measure;
         _measure = true;
         float end = body(x + p, y + p + 20, w - 2 * p);
-        _measure = false;
+        _measure = outer;
         float h = end - y + p - 4;
         RoundRect(x, y, w, h, 12, _t.CardFill);
         Text(title, Semi(11), _t.Secondary, x + p, y + p);

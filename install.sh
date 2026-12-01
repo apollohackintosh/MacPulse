@@ -34,7 +34,7 @@ mkdir -p build
   -import-objc-header Sources/Sensors.h \
   Sources/*.swift build/Sensors.o \
   -framework AppKit -framework SwiftUI -framework IOKit \
-  -framework SystemConfiguration -framework Combine \
+  -framework SystemConfiguration -framework Combine -framework ServiceManagement \
   -o "build/$APP_NAME"
 
 echo "==> Packaging"
@@ -70,27 +70,13 @@ mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents"
 rm -rf "$DEST"
 cp -R "$APP" "$DEST"
 
-echo "==> Starting at login"
-cat > "$PLIST_PATH" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>$BUNDLE_ID</string>
-  <key>ProgramArguments</key>
-  <array><string>$DEST/Contents/MacOS/$APP_NAME</string></array>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key>
-  <dict><key>SuccessfulExit</key><false/></dict>
-  <key>LimitLoadToSessionType</key><string>Aqua</string>
-  <key>ProcessType</key><string>Interactive</string>
-</dict>
-</plist>
-PLIST
-launchctl bootstrap "gui/$(id -u)" "$PLIST_PATH"
+echo "==> Starting"
+# Older versions used a LaunchAgent; the app now adds itself as a login item (System Settings > General > Login Items).
+rm -f "$PLIST_PATH"
+open "$DEST"
 
 echo
-echo "MacPulse is running and will start every time you log in."
+echo "MacPulse is running and will open every time you log in (it adds itself as a login item)."
 echo "Drag the dashboard anywhere; use the gauge icon in the menu bar for options."
 if ! command -v smartctl >/dev/null 2>&1; then
   echo
