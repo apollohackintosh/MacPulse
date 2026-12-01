@@ -6,12 +6,23 @@ import SwiftUI
 // MARK: - Formatting
 
 enum Fmt {
+    /// Shows "0 KB" rather than "Zero KB", and never drops to plain bytes.
+    private static func formatter(_ style: ByteCountFormatter.CountStyle) -> ByteCountFormatter {
+        let f = ByteCountFormatter()
+        f.countStyle = style
+        f.allowsNonnumericFormatting = false
+        f.allowedUnits = [.useKB, .useMB, .useGB, .useTB, .usePB]
+        return f
+    }
+    private static let fileFormatter = formatter(.file)
+    private static let memoryFormatter = formatter(.memory)
+
     static func bytes(_ value: UInt64, memory: Bool = false) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(clamping: value), countStyle: memory ? .memory : .file)
+        (memory ? memoryFormatter : fileFormatter).string(fromByteCount: Int64(clamping: value))
     }
 
     static func bytes(_ value: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
+        fileFormatter.string(fromByteCount: value)
     }
 
     static func rate(_ value: Double) -> String {
