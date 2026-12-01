@@ -1,10 +1,26 @@
 # MacPulse
 
-A live system dashboard that sits on your Mac's desktop like a widget and starts automatically at login.
+A live system dashboard that sits on your desktop like a widget and starts automatically at login. On the Mac it's MacPulse; the same dashboard is available for Windows (WinPulse) and Linux (LinPulse). See [Downloads](#downloads).
 
-<p align="center">
-  <img src="docs/screenshot.png" width="638" alt="MacPulse dashboard showing CPU, GPU, memory and disk gauges, temperatures and fans, storage with SSD health, network and battery">
-</p>
+<table>
+  <tr>
+    <th>macOS – MacPulse</th>
+    <th>Windows – WinPulse</th>
+    <th>Linux – LinPulse</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshot.png" width="270" alt="MacPulse on an Apple M5 Max: CPU, GPU, memory and disk gauges, temperatures and fans, storage with SSD health, network and battery"></td>
+    <td><img src="docs/screenshot-windows.png" width="270" alt="WinPulse on a Dell XPS 15 9520: CPU, GPU, memory and disk gauges, NVMe temperatures, per-core CPU, GPU per adapter, storage with SSD health for two drives, network and battery"></td>
+    <td><img src="docs/screenshot-linux.png" width="270" alt="LinPulse with sample data: CPU, GPU, memory and disk gauges, CPU/GPU/SSD/battery temperatures and fan, load average, an iGPU and a sleeping eGPU, storage, network and battery"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Apple M5 Max, frosted panel</sub></td>
+    <td align="center"><sub>Dell XPS 15 9520, Dark Panel look</sub></td>
+    <td align="center"><sub>Sample data, Dark Panel look</sub></td>
+  </tr>
+</table>
+
+All three have see-through looks too (Clear shows only the text and graphs).
 
 **Shows (refreshed every second):**
 - **CPU** – total and per-core load (P + E cores), history graph, load average
